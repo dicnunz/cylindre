@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#171b1c" />
+    <meta
+      name="description"
+      content="A programmed barrel releases steel balls through a gravity-powered musical machine. Every note begins with a simulated impact."
+    />
+    <title>Cylindre</title>
+  </head>
+  <body>
+    <main
+      id="stage"
+      aria-label="Interactive three-dimensional mechanical music machine"
+    ></main>
+    <header>
+      <h1>Cylindre</h1>
+      <span>A mechanical performance</span>
+    </header>
+    <footer>
+      <div id="controls">
+        <button id="sound" aria-label="Enable sound">Sound on</button
+        ><button id="pause" aria-label="Pause">Pause</button
+        ><button id="reset" aria-label="Restart">Restart</button
+        ><button id="camera" aria-label="Change camera">Tour</button>
+      </div>
+      <div class="caption">Grieg <i>In the Hall of the Mountain King</i></div>
+    </footer>
+    <p id="status" role="status">Building the machine…</p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
