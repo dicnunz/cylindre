@@ -2,11 +2,18 @@ import "./style.css";
 import { Machine } from "./physics";
 import { MachineView } from "./scene";
 import { InstrumentAudio } from "./audio";
+import { SCORE } from "./score";
 
 const status = document.querySelector<HTMLElement>("#status")!;
 const sound = document.querySelector<HTMLButtonElement>("#sound")!;
 const pauseButton = document.querySelector<HTMLButtonElement>("#pause")!;
 const cameraButton = document.querySelector<HTMLButtonElement>("#camera")!;
+const gate = document.querySelector<HTMLButtonElement>("#gate")!;
+const reset = document.querySelector<HTMLButtonElement>("#reset")!;
+const impacts = document.querySelector<HTMLElement>("#impacts")!;
+const blockedLane = 2;
+const retained = SCORE.filter(note => note.lane === blockedLane).length;
+let held = false;
 const audio = new InstrumentAudio();
 for (const button of document.querySelectorAll("button"))
   button.disabled = true;
@@ -21,17 +28,32 @@ const frameTimes: number[] = [];
 const stepTimes: number[] = [];
 const parameters = new URLSearchParams(location.search);
 if (parameters.has("capture")) document.body.classList.add("capture");
+function refreshCameraLabel() {
+  cameraButton.textContent = view.mode === "Tour" ? "Overview" : "Tour";
+  cameraButton.title = view.mode === "Tour" ? "Show the entire machine" : "Follow the moving camera";
+}
+function refreshCount() {
+  const count = machine.events.length;
+  impacts.textContent = `${count} ${count === 1 ? "impact" : "impacts"}` +
+    (held ? ` · ${retained} balls held` : "");
+}
 function connect() {
+  refreshCount();
   machine.onImpact = (e) => {
     audio.strike(e);
     view.impact(e.lane, e.time);
+    refreshCount();
   };
 }
-async function restart() {
-  if (resetting) return;
+async function restart(holdGate = held) {
+  if (!ready || resetting) return;
   resetting = true;
   try {
-    const next = await Machine.create();
+    const next = await Machine.create(holdGate ? { holdLane: blockedLane } : {});
+    held = holdGate;
+    gate.textContent = held ? "Release gate 3" : "Hold gate 3";
+    gate.title = held ? "Restart with all gates open" : "Restart with the third gate closed";
+    pauseButton.disabled = false;
     machine.dispose();
     machine = next;
     view.reset(machine);
@@ -39,50 +61,59 @@ async function restart() {
     connect();
     accumulator = 0;
     paused = false;
-    audio.pause(false);
+    audio.pause(document.hidden);
     pauseButton.textContent = "Pause";
     pauseButton.setAttribute("aria-label", "Pause");
     status.textContent = "";
     last = performance.now();
   } finally {
     resetting = false;
+    requestFrame();
   }
 }
 sound.addEventListener("click", async () => {
   if (!unlocked) {
-    await audio.enable();
-    unlocked = true;
-    sound.textContent = "Mute";
-    sound.setAttribute("aria-label", "Mute");
-    await restart();
+    sound.disabled = true;
+    try {
+      await audio.enable();
+      unlocked = true;
+      await restart();
+    } catch {
+      status.textContent = "Audio unavailable. Try again or play silently.";
+      return;
+    } finally {
+      sound.disabled = false;
+    }
   } else {
     audio.setMuted(!audio.muted);
-    sound.textContent = audio.muted ? "Sound on" : "Mute";
-    sound.setAttribute("aria-label", audio.muted ? "Enable sound" : "Mute");
   }
-  sound.setAttribute("aria-pressed", String(!audio.muted));
+  sound.textContent = audio.muted ? "Sound on" : "Mute";
+  sound.setAttribute("aria-label", sound.textContent);
 });
 function togglePause() {
+  if (!ready || resetting) return;
+  if (machine.done) return void restart();
   paused = !paused;
-  audio.pause(paused);
+  last = performance.now();
+  requestFrame();
+  audio.pause(paused || document.hidden);
   pauseButton.textContent = paused ? "Resume" : "Pause";
-  pauseButton.setAttribute("aria-label", paused ? "Resume" : "Pause");
+  pauseButton.setAttribute("aria-label", pauseButton.textContent);
 }
 pauseButton.addEventListener("click", togglePause);
-document
-  .querySelector("#reset")!
-  .addEventListener("click", () => void restart());
+reset.addEventListener("click", () => void restart());
+gate.addEventListener("click", () => void restart(!held));
 cameraButton.addEventListener("click", () => {
-  view.mode =
-    view.mode === "Tour"
-      ? "Overview"
-      : view.mode === "Overview"
-        ? "Inspect"
-        : "Tour";
-  cameraButton.textContent = view.mode;
+  view.mode = view.mode === "Tour" ? "Overview" : "Tour";
+  refreshCameraLabel();
+  requestFrame();
 });
-window.addEventListener("resize", () => view?.resize());
+window.addEventListener("resize", () => {
+  view?.resize();
+  requestFrame();
+});
 window.addEventListener("keydown", (e) => {
+  if (!ready || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === "Space" && e.target === document.body) {
     e.preventDefault();
     togglePause();
@@ -93,9 +124,18 @@ document.addEventListener("visibilitychange", () => {
   last = performance.now();
   accumulator = 0;
   audio.pause(document.hidden || paused);
+  requestFrame();
 });
-function animate(now: number) {
+// OrbitControls emits changes while damping or interpolating. Once a paused
+// or finished scene is still, avoid redrawing it until the next interaction.
+let pending = false;
+function requestFrame() {
+  if (pending || !ready || document.hidden || resetting) return;
+  pending = true;
   requestAnimationFrame(animate);
+}
+function animate(now: number) {
+  pending = false;
   const elapsed = (now - last) / 1000;
   last = now;
   if (!ready || document.hidden || resetting) return;
@@ -112,8 +152,13 @@ function animate(now: number) {
     stepTimes.push(performance.now() - start);
     if (stepTimes.length > 7200) stepTimes.shift();
   }
-  if (machine.done) status.textContent = "Performance complete";
-  view.render(paused ? 0 : elapsed);
+  if (machine.done && !pauseButton.disabled) {
+    status.textContent = "Performance complete";
+    pauseButton.disabled = true;
+  }
+  // The camera can reframe a paused shot without advancing the score.
+  view.render(elapsed);
+  if (!paused && !machine.done) requestFrame();
 }
 try {
   machine = await Machine.create();
@@ -121,19 +166,23 @@ try {
   connect();
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     view.mode = "Overview";
-    cameraButton.textContent = "Overview";
   }
+  view.onInspect = refreshCameraLabel;
+  refreshCameraLabel();
   status.textContent = "";
   ready = true;
   for (const button of document.querySelectorAll("button"))
     button.disabled = false;
   view.renderer.domElement.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
+    ready = false;
     paused = true;
     audio.pause(true);
+    for (const button of document.querySelectorAll("button")) button.disabled = true;
     status.textContent = "Graphics interrupted. Reload to restore.";
   });
-  requestAnimationFrame(animate);
+  view.controls.addEventListener("change", requestFrame);
+  requestFrame();
   // Readable diagnostics and capture hooks exercise the same production event path.
   Object.assign(window, {
     cylindre: {
@@ -174,6 +223,7 @@ try {
         audio.setMuted(false);
         await restart();
         view.beginTour();
+        refreshCameraLabel();
         const canvas = view.renderer.domElement;
         const stream = canvas.captureStream(60);
         for (const track of audio.stream!.getAudioTracks())
@@ -216,5 +266,8 @@ try {
   });
 } catch (error) {
   console.error(error);
-  status.textContent = "Unable to start the machine. Reload to try again.";
+  document.body.classList.add("unavailable");
+  status.textContent = "";
+  const recording = document.querySelector<HTMLElement>("#recording")!;
+  recording.hidden = false;
 }

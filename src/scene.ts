@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { framing } from "./camera";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -23,6 +24,7 @@ export class MachineView {
   bars = new Map<number, THREE.Mesh>();
   strikes = new Map<number, number>();
   mode: "Tour" | "Overview" | "Inspect" = "Tour";
+  onInspect?: () => void;
   private staticParts = new Map<THREE.Material, THREE.BufferGeometry[]>();
   private dummy = new THREE.Object3D();
   private aim = new THREE.Vector3(0, 4, 0.7);
@@ -127,17 +129,17 @@ export class MachineView {
     this.controls.dampingFactor = 0.07;
     this.controls.target.copy(this.aim);
     this.controls.minDistance = 4;
-    this.controls.maxDistance = 50;
+    this.controls.maxDistance = 75;
     this.controls.maxPolarAngle = Math.PI * 0.49;
     this.controls.minPolarAngle = 0.22;
     this.controls.addEventListener("start", () => {
       this.mode = "Inspect";
-      document.querySelector("#camera")!.textContent = "Inspect";
+      this.onInspect?.();
     });
     this.resize();
-    this.camera.position.set(
-      ...((this.camera.aspect < 1 ? [12, 13, 39] : [12, 11.5, 19]) as V3),
-    );
+    const start = framing("Overview", 0, this.camera.aspect);
+    this.camera.position.set(...start.position);
+    this.controls.target.set(...start.target);
     this.controls.update();
   }
   grainTexture() {
@@ -647,29 +649,7 @@ export class MachineView {
         age < 0.22 ? 0.18 * Math.exp(-age * 14) : 0;
     }
     if (this.mode !== "Inspect") {
-      const t = this.machine.time;
-      const portrait = this.camera.aspect < 1;
-      let position: V3, target: V3;
-      if (this.mode === "Overview" || portrait) {
-        position = portrait ? [12, 13, 39] : [11, 11.5, 19];
-        target = [0, 5, 1.3];
-      } else {
-        // A continuous dolly arc slows above the strike bed, then returns to the whole machine.
-        const cycle = (t % DURATION) / DURATION;
-        const close = Math.pow(Math.sin(cycle * Math.PI), 4);
-        const az = 0.5 + Math.sin(cycle * Math.PI * 2) * 0.16;
-        const distance = 23 - close * 12;
-        position = [
-          Math.sin(az) * distance,
-          11.6 - close * 4.6,
-          Math.cos(az) * distance,
-        ];
-        target = [
-          Math.sin(cycle * Math.PI * 2) * 0.8,
-          4.8 - close * 1.5,
-          0.6 + close * 1.8,
-        ];
-      }
+      const { position, target } = framing(this.mode, this.machine.time, this.camera.aspect);
       const blend = 1 - Math.exp(-Math.min(dt, 0.1) * 1.7);
       this.camera.position.lerp(new THREE.Vector3(...position), blend);
       this.controls.target.lerp(new THREE.Vector3(...target), blend);
@@ -680,8 +660,9 @@ export class MachineView {
   }
   beginTour() {
     this.mode = "Tour";
-    this.camera.position.set(11, 11.6, 20);
-    this.controls.target.set(0, 4.8, 0.6);
+    const start = framing("Tour", 0, this.camera.aspect);
+    this.camera.position.set(...start.position);
+    this.controls.target.set(...start.target);
     this.controls.update();
   }
   reset(machine: Machine) {

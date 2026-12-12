@@ -28,7 +28,8 @@ header {
   left: 38px;
   display: flex;
   gap: 20px;
-  align-items: baseline;
+  align-items: center;
+  right: 38px;
 }
 h1 {
   font-family: Georgia, serif;
@@ -38,6 +39,7 @@ h1 {
   margin: 0;
 }
 header span {
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: #b7b5aa;
   letter-spacing: 0.05em;
@@ -76,9 +78,19 @@ button:focus-visible {
   color: #fff;
   outline: 1px solid #bba77b;
 }
-button[aria-pressed="true"] {
-  color: #efca82;
+button:disabled {
+  cursor: default;
+  opacity: .55;
 }
+#gate {
+  margin-left: auto;
+  pointer-events: auto;
+  border: 1px solid #d2bd8952;
+  border-radius: 4px;
+  background: #171b1cbf;
+}
+#gate:hover { background: #343733; }
+#impacts { text-shadow: 0 1px 3px #000; }
 .caption {
   font-size: 11px;
   color: #b7b5aa;
@@ -108,9 +120,12 @@ body.capture #status {
   header {
     top: 22px;
     left: 22px;
+    right: 22px;
   }
   header span {
-    display: none;
+    position: absolute;
+    top: 43px;
+    left: 0;
   }
   footer {
     bottom: 20px;
@@ -122,7 +137,7 @@ body.capture #status {
     display: none;
   }
   button {
-    padding: 12px 15px;
+    padding: 12px clamp(6px, 2.6vw, 15px);
   }
   #status {
     left: 22px;
@@ -133,3 +148,13 @@ body.capture #status {
     scroll-behavior: auto;
   }
 }
+
+.unavailable #stage, .unavailable #gate, .unavailable footer { display: none; }
+.unavailable { overflow: auto; }
+#recording {
+  margin: 96px auto 24px;
+  width: min(90vw, 1024px);
+}
+#recording img { display: block; width: 100%; max-height: 65vh; object-fit: contain; }
+figcaption { line-height: 1.6; margin-top: 20px; }
+figcaption a { display: inline-block; color: #e4c48b; text-underline-offset: .22em; }

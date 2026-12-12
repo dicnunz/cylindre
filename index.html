@@ -17,18 +17,26 @@
     ></main>
     <header>
       <h1>Cylindre</h1>
-      <span>A mechanical performance</span>
+      <span id="impacts" aria-live="off"></span>
+      <button id="gate" title="Restart with the third gate closed" disabled>Hold gate 3</button>
     </header>
     <footer>
       <div id="controls">
-        <button id="sound" aria-label="Enable sound">Sound on</button
+        <button id="sound">Sound on</button
         ><button id="pause" aria-label="Pause">Pause</button
         ><button id="reset" aria-label="Restart">Restart</button
-        ><button id="camera" aria-label="Change camera">Tour</button>
+        ><button id="camera" title="Show the entire machine">Overview</button>
       </div>
       <div class="caption">Grieg <i>In the Hall of the Mountain King</i></div>
     </footer>
     <p id="status" role="status">Building the machine…</p>
+    <figure id="recording" hidden>
+      <img src="./docs/poster.jpg" alt="The barrel, gravity rails, tuned bars and drums of Cylindre">
+      <figcaption>
+        The interactive machine couldn’t start. It needs WebGL 2 and WebAssembly.
+        <a href="https://github.com/dicnunz/cylindre/releases/download/v1.0.0/cylindre.mp4">Watch the recording (21 MB)</a>
+      </figcaption>
+    </figure>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
