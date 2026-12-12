@@ -67,20 +67,13 @@ export class Roll {
   private update(lane: number) {
     const { row, label, name, hits, count, pins } = this.rows[lane];
     const held = row.classList.contains("held");
-    label.textContent = lane + 1 + "   " + (held ? "Held" : name);
-    count.textContent = hits + " / " + pins;
+    label.textContent = `${lane + 1}   ${name}${held ? " held" : ""}`;
+    count.textContent = `${hits} / ${pins}`;
+    const state = held ? ", held" : "";
+    const noun = hits === 1 ? "impact" : "impacts";
     row.setAttribute(
       "aria-label",
-      "Gate " +
-        (lane + 1) +
-        ", " +
-        name +
-        (held ? ", held" : "") +
-        ", " +
-        hits +
-        " impacts from " +
-        pins +
-        " pins",
+      `Gate ${lane + 1}, ${name}${state}, ${hits} ${noun} from ${pins} pins`,
     );
   }
 

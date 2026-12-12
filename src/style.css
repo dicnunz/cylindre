@@ -274,7 +274,7 @@ body.score {
   .pin { height: 6px; }
 }
 @media (max-width: 640px) {
-  body.score { padding-block: 14px; --label: 4.7rem; --count: 3.8rem; }
+  body.score { padding-block: 14px; --label: 4.7rem; --count: 4.25rem; }
   .score header { display: grid; grid-template-columns: 1fr auto; gap: 4px; }
   .score #gate { grid-column: 2; grid-row: 1 / 3; }
   .score #impacts { white-space: nowrap; font-size: 11px; letter-spacing: normal; }
@@ -288,6 +288,7 @@ body.score {
   #lanes li { height: 27px; }
   .key { font-size: 13px; margin: 20px 0 14px; }
   .pin { width: 1.5px; }
+  .hit { width: min(1.03vw, 5px); height: min(1.03vw, 5px); }
   .score button { padding-inline: 13px; }
 }
 @media (max-width: 640px) and (max-height: 840px) {
@@ -306,7 +307,7 @@ body.score {
   .score #roll, .key { margin-block: 8px; }
   body.score { padding-block: 8px; }
   .pin { height: 6px; }
-  .hit { width: 5px; height: 5px; }
+  .hit { width: min(1.03vw, 5px); height: min(1.03vw, 5px); }
 }
 @media (min-width: 560px) and (max-height: 490px) {
   body.score { grid-template-columns: 1fr auto; column-gap: 10px; padding-inline: 14px; }

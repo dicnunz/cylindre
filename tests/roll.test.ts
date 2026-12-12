@@ -40,6 +40,11 @@ test("the live score preserves pin times and plots only measured impacts", async
       assert.equal(document.querySelectorAll(".hit").length, 0);
       assert.equal(rows[2].classList.contains("held"), holdLane === 2);
 
+      assert.equal(
+        rows[2].firstElementChild?.textContent,
+        holdLane === 2 ? "3   D3 held" : "3   D3",
+      );
+
       // A graphics failure partway through a run must keep the earlier contacts.
       while (machine.time < 6) machine.step();
       assert.ok(machine.events.length > 0);
