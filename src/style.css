@@ -22,6 +22,7 @@ canvas {
   inset: 0;
 }
 header {
+  z-index: 1;
   pointer-events: none;
   position: absolute;
   top: 32px;
@@ -158,3 +159,163 @@ body.capture #status {
 #recording img { display: block; width: 100%; max-height: 65vh; object-fit: contain; }
 figcaption { line-height: 1.6; margin-top: 20px; }
 figcaption a { display: inline-block; color: #e4c48b; text-underline-offset: .22em; }
+
+/* One row per gate. The upper track shows pin times, the lower one contacts. */
+body.score {
+  --gold: #f3c675;
+  --gutter: clamp(18px, 4vw, 54px);
+  --label: 6.5rem;
+  --count: 5.5rem;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  margin: auto;
+  max-width: 1220px;
+  padding: 24px var(--gutter);
+  overflow: auto;
+  height: 100%;
+  height: 100dvh;
+  overscroll-behavior: contain;
+}
+.score :is(header, footer, #stage, #status, #impacts) {
+  position: static;
+}
+.score header { grid-row: 1; }
+.score #stage { grid-row: 2; align-self: center; }
+.score footer { grid-row: 4; }
+.score .caption { display: none; }
+.score #status { grid-row: 3; margin: 0 0 12px; }
+.score button { min-height: 42px; }
+.score #impacts { font-size: 13px; color: #d2d0c6; }
+#roll { margin: clamp(16px, 3svh, 36px) auto; }
+.piece {
+  display: flex;
+  align-items: center;
+  gap: clamp(22px, 4vw, 56px);
+}
+.piece img {
+  width: min(46%, 46svh);
+  aspect-ratio: 16/9;
+}
+.piece h2 {
+  font: normal clamp(26px, 3.4vw, 44px)/1.1 Georgia, serif;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+  margin: 0;
+}
+.piece p {
+  font-size: 15px;
+  line-height: 1.45;
+  color: #d5d1c8;
+  max-width: 44ch;
+  margin: 14px 0;
+}
+.piece h2 + p { margin-top: 6px; font: italic 17px Georgia, serif; }
+.piece a { color: var(--gold); font-size: 13px; text-underline-offset: 3px; }
+.key {
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+  margin: clamp(18px, 3svh, 40px) 0 18px;
+}
+.key span { display: flex; align-items: center; gap: 8px; }
+.key span::before { content: ""; }
+.key small { display: none; }
+.key span:first-child::before, .pin {
+  width: 2px;
+  height: 8px;
+  background: #b3c9ce;
+}
+.key span:last-child::before, .hit {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.ruler, #lanes li {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr) var(--count);
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.ruler { color: #b7bcba; font-size: 12px; margin-bottom: 6px; }
+.ruler > :last-child, #lanes li > :last-child { text-align: right; }
+#axis, .music { position: relative; }
+#axis span { position: absolute; transform: translate(-50%, -50%); }
+#lanes { padding: 0; margin: 0; list-style: none; }
+#lanes li {
+  height: clamp(27px, 4.1svh, 48px);
+  white-space: pre;
+  font-size: 13px;
+}
+#lanes li.held {
+  color: var(--gold);
+  background: #302d24;
+}
+.track {
+  height: 100%;
+  position: relative;
+  background: linear-gradient(#3c4343, #3c4343) center / 100% 1px no-repeat;
+}
+.track i { position: absolute; left: 0; transform: translate(-50%, -50%); }
+.pin { top: 30%; }
+.hit { top: 70%; }
+.playhead {
+  position: absolute;
+  inset: 0 var(--count) 0 var(--label);
+  overflow: hidden;
+  pointer-events: none;
+}
+#cursor { height: 100%; border-left: 1px solid #f2e9cf; }
+@media (prefers-reduced-motion: reduce) { .playhead { display: none; } }
+@media (max-width: 820px) {
+  .score #impacts { font-size: 12px; }
+  body.score { --label: 5.25rem; --count: 4.4rem; }
+  .hit { width: 5px; height: 5px; }
+  .pin { height: 6px; }
+}
+@media (max-width: 640px) {
+  body.score { padding-block: 14px; --label: 4.7rem; --count: 3.8rem; }
+  .score header { display: grid; grid-template-columns: 1fr auto; gap: 4px; }
+  .score #gate { grid-column: 2; grid-row: 1 / 3; }
+  .score #impacts { white-space: nowrap; font-size: 11px; letter-spacing: normal; }
+  .score footer { justify-content: center; }
+  .piece { display: block; }
+  .piece img { display: block; margin: auto auto 14px; width: min(100%, 36svh); }
+  .piece h2 { font-size: 24px; }
+  .piece h2 + p { margin: 2px 0; font-size: 15px; }
+  .piece p { font-size: 14px; margin: 8px 0; }
+  .ruler, #lanes li { font-size: 11px; }
+  #lanes li { height: 27px; }
+  .key { font-size: 13px; margin: 20px 0 14px; }
+  .pin { width: 1.5px; }
+  .score button { padding-inline: 13px; }
+}
+@media (max-width: 640px) and (max-height: 840px) {
+  .piece { display: grid; grid-template-columns: 32% 1fr; gap: 4px 12px; }
+  .piece > div { display: contents; }
+  .piece img { grid-row: 1 / 3; width: 100%; margin: 0; }
+  .piece h2 { align-self: end; font-size: 21px; }
+  .piece h2 + p { align-self: start; }
+  .piece p:last-of-type, .piece a { grid-column: 1 / -1; }
+  #roll { margin-block: 14px; }
+}
+@media (max-height: 635px) {
+  .score .piece { display: none; }
+  .key small { display: inline; font: inherit; color: #c5c6bd; }
+  #lanes li { height: clamp(19px, 5.6svh, 27px); }
+  .score #roll, .key { margin-block: 8px; }
+  body.score { padding-block: 8px; }
+  .pin { height: 6px; }
+  .hit { width: 5px; height: 5px; }
+}
+@media (min-width: 560px) and (max-height: 490px) {
+  body.score { grid-template-columns: 1fr auto; column-gap: 10px; padding-inline: 14px; }
+  .score header { display: grid; grid-template-columns: 1fr auto; gap: 2px; }
+  .score #gate { grid-column: 2; grid-row: 1 / 3; }
+  .score #impacts { font-size: 11px; letter-spacing: normal; }
+  .score h1 { font-size: 24px; }
+  .score button { padding: 9px; font-size: 12px; }
+  .score footer { grid-row: 1; grid-column: 2; }
+  .score #stage, .score #status { grid-column: 1 / -1; }
+  .score #status { margin-bottom: 0; }
+}

@@ -29,14 +29,9 @@ export class MachineView {
   private dummy = new THREE.Object3D();
   private aim = new THREE.Vector3(0, 4, 0.7);
   private mats: Record<string, THREE.MeshStandardMaterial>;
-  constructor(machine: Machine, host: HTMLElement) {
+  constructor(machine: Machine, host: HTMLElement, context: WebGL2RenderingContext) {
     this.machine = machine;
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: false,
-      preserveDrawingBuffer: true,
-      powerPreference: "high-performance",
-    });
+    this.renderer = new THREE.WebGLRenderer({ canvas: context.canvas, context });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
     this.renderer.shadowMap.enabled = true;
     this.renderer.info.autoReset = false;

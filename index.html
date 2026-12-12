@@ -9,17 +9,36 @@
       content="A programmed barrel releases steel balls through a gravity-powered musical machine. Every note begins with a simulated impact."
     />
     <title>Cylindre</title>
+    <link rel="icon" type="image/svg+xml" href="./docs/mark.svg">
   </head>
   <body>
-    <main
-      id="stage"
-      aria-label="Interactive three-dimensional mechanical music machine"
-    ></main>
     <header>
       <h1>Cylindre</h1>
       <span id="impacts" aria-live="off"></span>
       <button id="gate" title="Restart with the third gate closed" disabled>Hold gate 3</button>
     </header>
+    <main
+      id="stage"
+      aria-label="Interactive mechanical music machine"
+    >
+      <section id="roll" aria-label="Live score" hidden>
+        <div class="piece">
+          <img src="./docs/poster.jpg" loading="lazy" alt="Cylindre’s rotating barrel and nine gravity rails">
+          <div>
+            <h2>In the Hall of the Mountain King</h2>
+            <p>Edvard Grieg</p>
+            <p>Each pin trips a gate. About 1.4 seconds later, a steel ball strikes a bar or drum.</p>
+            <a href="https://github.com/dicnunz/cylindre/releases/download/v1.0.0/cylindre.mp4">Watch the 3D performance (21 MB)</a>
+          </div>
+        </div>
+        <div class="key"><span>Barrel pin</span><span>Impact <small>about 1.4 s later</small></span></div>
+        <div class="ruler" aria-hidden="true">Gate<span id="axis"></span><span>Hits / pins</span></div>
+        <div class="music">
+          <ol id="lanes" role="list" aria-label="Gates in the simulation"></ol>
+          <div class="playhead" aria-hidden="true"><div id="cursor"></div></div>
+        </div>
+      </section>
+    </main>
     <footer>
       <div id="controls">
         <button id="sound">Sound on</button
@@ -33,7 +52,7 @@
     <figure id="recording" hidden>
       <img src="./docs/poster.jpg" alt="The barrel, gravity rails, tuned bars and drums of Cylindre">
       <figcaption>
-        The interactive machine couldn’t start. It needs WebGL 2 and WebAssembly.
+        The simulation couldn’t start. It needs WebAssembly.
         <a href="https://github.com/dicnunz/cylindre/releases/download/v1.0.0/cylindre.mp4">Watch the recording (21 MB)</a>
       </figcaption>
     </figure>

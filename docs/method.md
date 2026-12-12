@@ -1,6 +1,6 @@
 # Method and references
 
-The machine uses Three.js for rendering, Rapier's WASM build for rigid-body dynamics, and the browser's Web Audio API for impact synthesis. It runs entirely on the client. Geometry is constructed locally; there are no remote assets, recordings, or services.
+The machine uses Three.js for rendering, Rapier's WASM build for rigid-body dynamics, and the browser's Web Audio API for impact synthesis. It runs entirely on the client. The simulation builds its geometry and synthesizes its audio locally. The linked recording is a separate download.
 
 ## Design basis
 
@@ -25,6 +25,14 @@ Each ball can excite one instrument once. Physical rebounds continue; they do no
 
 The repeatability claim is restricted to the tested builds. It does not assert identical floating-point results across every browser or operating system. Audio callback counts establish event correspondence; the requested 3 ms attack offset is not a measurement of speaker latency.
 
+## Reading the score
+
+The [score](https://dicnunz.github.io/cylindre/?score) lays out one turn of the barrel from left to right. Each row corresponds to one gate. The ticks come from [the pin positions](../src/score.ts). The dots come from [contact events](../src/physics.ts), so the distance between a tick and a dot shows the delay through the escapement and down the rail. This timing display draws on Stephen Malinowski’s [Music Animation Machine](https://www.musanim.com/pdf/ViewersGuideMAMQuickTime.pdf). Here row order follows the hardware.
+
+To check the distinction, append `?score` to the local preview URL. Choose **Hold gate 3** and wait for the end. The third row reads **0 / 15** and the total is **61 impacts**. Choose **Release gate 3**. The counters reset, the pins stay in place and the next run finishes at **15 / 15** and **76 impacts**. Pause stops both the simulation and the playhead. The playhead is hidden for reduced motion.
+
+Both views need WebAssembly. The score skips loading the 3D renderer and can also take over on graphics context loss, retaining the performance’s contact history.
+
 ## Original recording and checks (v1.0.0)
 
 On an Apple M3 Mac running macOS 26.6.2, the headless suite produced all 76 notes in each of three fresh worlds, with identical event records and final positions. Every ball finished in the collection tray. Travel from cam release to impact ranged from 1.350 to 1.445 seconds, a maximum deviation of 47.5 ms around the midpoint. The final impact occurred at 32.317 seconds of the 36-second performance.
@@ -39,4 +47,4 @@ The browser UI was also exercised at 390 × 844: whole-machine framing, pause, r
 
 The demo combines `canvas.captureStream(60)` with a stream from the same Web Audio graph used live. H.264/AAC encoding and loudness normalization are the only post-production changes; no notes or trajectories were edited. The source recording is 1920 × 1080 at 60 fps.
 
-After enabling sound, `window.cylindre.record()` in the browser console restarts and downloads a complete WebM tour. The `?capture` URL option hides the interface for media capture.
+In the 3D view, after enabling sound, `window.cylindre.record()` in the browser console restarts and downloads a complete WebM tour. The `?capture` URL option hides the interface for media capture.

@@ -1,6 +1,7 @@
 import "./style.css";
 import { Machine } from "./physics";
-import { MachineView } from "./scene";
+import type { MachineView } from "./scene";
+import { Roll } from "./roll";
 import { InstrumentAudio } from "./audio";
 import { SCORE } from "./score";
 
@@ -17,7 +18,9 @@ let held = false;
 const audio = new InstrumentAudio();
 for (const button of document.querySelectorAll("button"))
   button.disabled = true;
-let machine: Machine, view: MachineView;
+let machine: Machine;
+let view: MachineView | undefined;
+let roll: Roll | undefined;
 let paused = false,
   ready = false,
   unlocked = false,
@@ -29,6 +32,7 @@ const stepTimes: number[] = [];
 const parameters = new URLSearchParams(location.search);
 if (parameters.has("capture")) document.body.classList.add("capture");
 function refreshCameraLabel() {
+  if (!view) return;
   cameraButton.textContent = view.mode === "Tour" ? "Overview" : "Tour";
   cameraButton.title = view.mode === "Tour" ? "Show the entire machine" : "Follow the moving camera";
 }
@@ -41,7 +45,8 @@ function connect() {
   refreshCount();
   machine.onImpact = (e) => {
     audio.strike(e);
-    view.impact(e.lane, e.time);
+    view?.impact(e.lane, e.time);
+    roll?.impact(e);
     refreshCount();
   };
 }
@@ -56,7 +61,8 @@ async function restart(holdGate = held) {
     pauseButton.disabled = false;
     machine.dispose();
     machine = next;
-    view.reset(machine);
+    view?.reset(machine);
+    roll?.reset(machine, held ? blockedLane : undefined);
     audio.reset();
     connect();
     accumulator = 0;
@@ -104,6 +110,7 @@ pauseButton.addEventListener("click", togglePause);
 reset.addEventListener("click", () => void restart());
 gate.addEventListener("click", () => void restart(!held));
 cameraButton.addEventListener("click", () => {
+  if (!view) return;
   view.mode = view.mode === "Tour" ? "Overview" : "Tour";
   refreshCameraLabel();
   requestFrame();
@@ -157,31 +164,54 @@ function animate(now: number) {
     pauseButton.disabled = true;
   }
   // The camera can reframe a paused shot without advancing the score.
-  view.render(elapsed);
+  view?.render(elapsed);
+  roll?.render(machine.time);
   if (!paused && !machine.done) requestFrame();
 }
+function showScore() {
+  view?.controls.dispose();
+  view?.renderer.domElement.remove();
+  view = undefined;
+  roll = new Roll();
+  roll.reset(machine, held ? blockedLane : undefined);
+}
+
 try {
   machine = await Machine.create();
-  view = new MachineView(machine, document.querySelector("#stage")!);
-  connect();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    view.mode = "Overview";
+  if (!parameters.has("score")) {
+    const canvas = document.createElement("canvas");
+    try {
+      const context = canvas.getContext("webgl2", {
+        antialias: true,
+        alpha: false,
+        preserveDrawingBuffer: true,
+        powerPreference: "high-performance",
+      });
+      if (context) {
+        const { MachineView } = await import("./scene");
+        view = new MachineView(machine, document.querySelector("#stage")!, context);
+      }
+    } catch (error) {
+      canvas.remove();
+      console.warn("3D view unavailable. Continuing with the score.", error);
+    }
   }
-  view.onInspect = refreshCameraLabel;
-  refreshCameraLabel();
+  if (view) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      view.mode = "Overview";
+    }
+    view.onInspect = refreshCameraLabel;
+    refreshCameraLabel();
+    view.controls.addEventListener("change", requestFrame);
+    view.renderer.domElement.addEventListener("webglcontextlost", showScore, { once: true });
+  } else {
+    showScore();
+  }
+  connect();
   status.textContent = "";
   ready = true;
   for (const button of document.querySelectorAll("button"))
     button.disabled = false;
-  view.renderer.domElement.addEventListener("webglcontextlost", (e) => {
-    e.preventDefault();
-    ready = false;
-    paused = true;
-    audio.pause(true);
-    for (const button of document.querySelectorAll("button")) button.disabled = true;
-    status.textContent = "Graphics interrupted. Reload to restore.";
-  });
-  view.controls.addEventListener("change", requestFrame);
   requestFrame();
   // Readable diagnostics and capture hooks exercise the same production event path.
   Object.assign(window, {
@@ -196,14 +226,14 @@ try {
           balls: machine.balls.length,
           impacts: machine.events.length,
           audio: audio.diagnostics,
-          camera: view.mode,
+          camera: view?.mode ?? "Score",
           frameP50: sorted[Math.floor(sorted.length * 0.5)],
           frameP95: sorted[Math.floor(sorted.length * 0.95)],
           physicsP95: stepTimes.slice().sort((a, b) => a - b)[
             Math.floor(stepTimes.length * 0.95)
           ],
-          drawCalls: view.renderer.info.render.calls,
-          triangles: view.renderer.info.render.triangles,
+          drawCalls: view?.renderer.info.render.calls ?? 0,
+          triangles: view?.renderer.info.render.triangles ?? 0,
         };
       },
       get events() {
@@ -218,6 +248,7 @@ try {
       },
       restart,
       async record() {
+        if (!view) throw new Error("Recording the 3D tour requires WebGL 2.");
         await audio.enable();
         unlocked = true;
         audio.setMuted(false);
